@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>1xGames</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;
+    font-family:"Roboto","Noto Sans","Segoe UI",Arial,sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #stage{position:absolute;top:0;left:0;width:1080px;height:2215px;transform-origin:top left;
+    background:#0b0b0d;overflow:hidden}
+  .screen{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;
+    transform:scale(.982);transform-origin:50% 50%;
+    transition:opacity 140ms ease,transform 140ms ease,visibility 0s linear 140ms}
+  .screen.on{opacity:1;visibility:visible;transform:none;
+    transition:opacity 240ms ease 90ms,transform 240ms cubic-bezier(.2,.7,.2,1) 90ms,visibility 0s}
+  .bg{position:absolute;left:0;top:0;width:1080px;height:2215px;display:block;pointer-events:none}
+  canvas{position:absolute;display:block}
+  .abs{position:absolute}
+  .tap{cursor:pointer}
+  .txt{position:absolute;color:#fff;pointer-events:none;white-space:nowrap}
+
+
+  /* ---------- loading screen ---------- */
+  #loader{position:absolute;left:0;top:0;width:1080px;height:2215px;z-index:60;display:none;
+    background:radial-gradient(120% 60% at 50% 35%,#151a24 0%,#0b0b0d 70%);
+    opacity:1;transition:opacity 240ms ease}
+  #loader.on{display:block}
+  #ld-wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;text-align:center}
+  #ld-icon{position:relative;width:292px;height:292px;margin:0 auto 40px}
+  #ld-thumb{position:absolute;left:26px;top:26px;width:240px;height:240px;border-radius:56px;overflow:hidden;
+    background:#141821;box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.06)}
+  #ld-thumb img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;object-fit:cover}
+  #ld-ring{position:absolute;left:0;top:0;width:292px;height:292px;border-radius:50%;
+    border:6px solid rgba(255,255,255,.08);border-top-color:#f5c542;animation:ldspin 900ms linear infinite}
+  @keyframes ldspin{to{transform:rotate(360deg)}}
+  #ld-bar{position:relative;width:420px;height:10px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+  #ld-bar i{position:absolute;left:0;top:0;height:10px;width:0%;border-radius:6px;
+    background:linear-gradient(90deg,#f5c542,#ffd76e)}
+  #ld-txt{margin-top:26px;font-size:26px;letter-spacing:3px;color:#8d97a8}
+
+  /* ---------- launcher ---------- */
+  #launcher{background:radial-gradient(120% 70% at 50% 0%,#182338 0%,#0b0b0d 60%)}
+  #lz-head{position:absolute;left:0;top:0;width:1080px;height:200px;
+    background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0))}
+  #lz-title{position:absolute;left:60px;top:70px;font-size:64px;font-weight:900;letter-spacing:2px;
+    color:#f5c542;text-shadow:0 4px 18px rgba(245,197,66,.35)}
+  #lz-sub{position:absolute;left:62px;top:150px;font-size:26px;color:#8d97a8;letter-spacing:3px}
+  #lz-bal{position:absolute;right:50px;top:74px;padding:18px 34px;border-radius:40px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    font-size:34px;font-weight:700;color:#fff}
+  #lz-bal small{font-size:24px;color:#9fe870;font-weight:600;margin-left:8px}
+  .tile{position:absolute;left:50px;width:980px;height:400px;border-radius:26px;overflow:hidden;
+    background:#141821;box-shadow:0 14px 40px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.07)}
+  .tile img{position:absolute;left:0;top:0;height:400px;width:auto}
+  .tile .fade{position:absolute;left:0;top:0;width:100%;height:100%;
+    background:linear-gradient(90deg,rgba(10,12,16,.15) 30%,rgba(10,12,16,.92) 62%)}
+  .tile .name{position:absolute;right:56px;top:120px;font-size:46px;font-weight:800;color:#fff;letter-spacing:1px}
+  .tile .tag{position:absolute;right:56px;top:186px;font-size:26px;color:#93a0b5}
+  .tile .play{position:absolute;right:56px;bottom:60px;padding:16px 44px;border-radius:34px;
+    background:#28a809;font-size:30px;font-weight:700;color:#fff;box-shadow:0 8px 22px rgba(40,168,9,.35)}
+  .tile:active{transform:scale(.995)}
+
+  /* ---------- shared bits ---------- */
+  .balpill{display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+  .btnlabel{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#fff}
+
+  /* 1920-designed screens fill the 2215 stage */
+  #g-avi,#g-crash{height:1920px;transform:scaleY(1.15365);transform-origin:top left}
+  #g-avi .bg,#g-crash .bg{height:1920px}
+
+  /* ---------- aviator ---------- */
+  #avi-pill{left:445px;top:35px;width:112px;height:71px;font-size:30px}
+  #avi-green{left:660px;top:150px;width:330px;height:80px;justify-content:flex-end;
+    font-size:42px;font-weight:800;color:#3cd63c;letter-spacing:.5px}
+  .avi-val{width:234px;height:56px;font-size:38px;font-weight:800;color:#f5f5f5}
+  .avi-bet{width:580px;height:235px;border-radius:14px;flex-direction:column;gap:14px}
+  .avi-bet .l1{font-size:46px;font-weight:600}
+  .avi-bet .l2{font-size:44px;font-weight:600}
+
+  /* ---------- crash ---------- */
+  #cr-pill{left:413px;top:32px;width:152px;height:76px;font-size:30px;color:#fff}
+  .cr-stake{left:40px;width:270px;height:56px;justify-content:flex-start;padding-left:22px;
+    font-size:34px;font-weight:800;color:#14141c}
+  .cr-bet{width:415px;height:160px;border-radius:8px;flex-direction:column;gap:10px}
+  .cr-bet .l1{font-size:33px;font-weight:800;letter-spacing:.5px}
+  .cr-bet .l2{font-size:23px;font-weight:500}
+
+  @font-face{font-family:'Montserrat';src:url(fonts/montserrat.woff2) format('woff2');
+    font-weight:100 900;font-style:normal;font-display:block}
+  @font-face{font-family:'Roboto';src:url(fonts/roboto.woff2) format('woff2');
+    font-weight:100 900;font-style:normal;font-display:block}
+  #g-aof,#g-aof .txt,#g-aof .btnlabel{font-family:'Montserrat',system-ui,-apple-system,sans-serif}
+  /* ---------- apple of fortune (screenshot based) ---------- */
+  /* cropped at 168px: the strip of baked token tops that used to sit on the
+     bottom edge of this image is gone, so nothing shows above the top row */
+  #aof-head{position:absolute;left:0;top:0;width:1080px;height:168px;pointer-events:none;
+    -webkit-mask-image:linear-gradient(rgba(0,0,0,1) 86%,transparent 100%);
+    mask-image:linear-gradient(rgba(0,0,0,1) 86%,transparent 100%)}
+  #aof-grid{position:absolute;left:0;top:0;width:1080px;height:2215px}
+  #aof-bg{object-fit:cover;object-position:center top}
+  #aof-clip{position:absolute;left:0;top:0;width:1080px;height:1660px;overflow:hidden}
+  #aof-bottom{position:absolute;left:0;top:1660px;width:1080px;height:555px;
+    -webkit-mask-image:linear-gradient(transparent 0,rgba(0,0,0,1) 26px);
+    mask-image:linear-gradient(transparent 0,rgba(0,0,0,1) 44px);pointer-events:none}
+  #aof-field{position:absolute;left:0;top:0;width:1080px;height:2215px;transform:translateY(0);
+    transition:transform .4s linear;will-change:transform}
+  #aof-pills{position:absolute;left:0;top:0;width:1080px;height:2215px;pointer-events:none}
+  /* real 1xBet coeff_select #cc75c146 / coeff_unselect #80031c06, corners 12dip -> 24px at 2x */
+  .aof-pillbg{position:absolute;left:14px;width:146px;height:64px;border-radius:24px;
+    background:rgba(3,28,6,.502)}
+  .aof-pillbg.on{background:rgba(117,193,70,.8)}
+  .aof-pilltxt{position:absolute;left:14px;width:146px;height:64px;display:flex;align-items:center;
+    justify-content:center;font-family:'Roboto',sans-serif;font-size:30px;font-weight:600;color:#fff;
+    letter-spacing:0;visibility:hidden}
+  .aof-cell{position:absolute;width:136px;height:136px;perspective:620px}
+  .aof-tok,.aof-rev{position:absolute;left:0;top:0;width:136px;height:136px;pointer-events:none;
+    backface-visibility:hidden;transform-style:preserve-3d;will-change:transform}
+  #aof-pill{left:0;top:4px;width:566px;height:62px;font-family:'Roboto',sans-serif;font-size:34px;font-weight:500;
+    justify-content:flex-end;padding-right:4px;text-align:right}
+  #aof-stake{left:95px;top:1849px;font-family:'Roboto',sans-serif;font-size:51px;font-weight:450;
+    color:#fff;white-space:nowrap;display:flex;align-items:baseline}
+  #aof-stake .cur{width:69px;height:44px;margin-left:5px;display:block;position:relative;top:20px}
+
+  #aof-msg{left:90px;top:1963px;font-family:'Roboto',sans-serif;font-size:22px;font-weight:400;
+    color:#93a3ba;display:flex;align-items:center}
+  #aof-msg .cur{width:30px;height:19px;display:inline-block;position:relative;top:4px}
+  #aof-btn{left:750px;top:1865px;width:265px;height:112px;font-family:'Roboto',sans-serif;
+    font-size:35px;font-weight:700;flex-direction:column;line-height:1.05;justify-content:center}
+  #aof-btn small{font-size:23px;font-weight:500;opacity:.95;margin-top:2px;display:flex;align-items:center}
+  .aof-ctl{height:66px;border-radius:14px}
+  #aof-win{position:absolute;left:0;top:0;width:1080px;height:2215px;display:none;align-items:center;
+    justify-content:center;background:rgba(3,10,20,.55);opacity:0;transition:opacity .22s;z-index:40}
+  #aof-win.on{display:flex;opacity:1}
+  #aof-win .wbox{width:780px;padding:58px 40px 46px;border-radius:28px;
+    background:linear-gradient(180deg,#1b2740,#0d1627);border:3px solid #f2b13c;
+    box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 60px rgba(242,177,60,.22);
+    text-align:center;transform:scale(.94);transition:transform .24s cubic-bezier(.2,.9,.3,1.15)}
+  #aof-win.on .wbox{transform:scale(1)}
+  #aof-win .wt1{font-family:'Montserrat',sans-serif;font-weight:700;font-size:34px;letter-spacing:5px;color:#f2b13c}
+  #aof-win .wamt{font-family:'Roboto',sans-serif;font-weight:800;font-size:98px;color:#fff;margin:14px 0 4px;
+    display:flex;align-items:center;justify-content:center;gap:16px;line-height:1}
+  #aof-win .wamt img{width:76px;height:48px;display:block}
+  #aof-win .wsub{font-family:'Roboto',sans-serif;font-weight:500;font-size:30px;color:#93a3ba;margin-top:10px}
+  #aof-win .wok{margin:38px auto 0;width:330px;height:98px;border-radius:18px;background:#1e6fe0;
+    display:flex;align-items:center;justify-content:center;font-family:'Montserrat',sans-serif;
+    font-weight:700;font-size:35px;color:#fff;letter-spacing:1px}
+  @keyframes balUp{0%{color:#2ee07a;text-shadow:0 0 30px rgba(46,224,122,1)}55%{color:#5ef0a0;text-shadow:0 0 20px rgba(46,224,122,.7)}100%{color:inherit;text-shadow:none}}
+  @keyframes balDown{0%{color:#ff5a5a;text-shadow:0 0 30px rgba(255,90,90,.95)}55%{color:#ff8a8a;text-shadow:0 0 20px rgba(255,90,90,.65)}100%{color:inherit;text-shadow:none}}
+  .flash-up{animation:balUp .7s ease-out}
+  .flash-down{animation:balDown .7s ease-out}
+.tap{transition:filter .06s linear, transform .06s linear}
+  .tap.pressed{filter:brightness(.82);transform:scale(.962);box-shadow:inset 0 5px 14px rgba(0,0,0,.55)}
+  .toast{position:absolute;left:50%;top:126px;transform:translateX(-50%);padding:22px 46px;border-radius:18px;
+    background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.14);
+    font-size:38px;font-weight:800;color:#fff;opacity:0;transition:opacity .18s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ================= LAUNCHER ================= -->
+  <div id="loader">
+    <div id="ld-wrap">
+      <div id="ld-icon"><div id="ld-ring"></div><div id="ld-thumb"><img id="ld-img" src="assets/thumb_aof.png" alt=""></div></div>
+      <div id="ld-bar"><i></i></div>
+      <div id="ld-txt">LOADING…</div>
+    </div>
+  </div>
+  <div class="screen on" id="launcher">
+    <div id="lz-head"></div>
+    <div id="lz-title">1xGAMES</div>
+    <div id="lz-sub">PLAY FOR FUN &middot; DEMO MONEY ONLY</div>
+    <div id="lz-bal">1,000.00<small>EGP</small></div>
+
+    <div class="tile tap" id="tile-avi" style="top:380px">
+      <img src="assets/thumb_avi.png" alt="">
+      <div class="fade"></div>
+      <div class="name">AVIATOR</div>
+      <div class="tag">Cash out before it flies away</div>
+      <div class="play">PLAY</div>
+    </div>
+    <div class="tile tap" id="tile-crash" style="top:830px">
+      <img src="assets/thumb_crash.png" alt="">
+      <div class="fade"></div>
+      <div class="name">CRASH</div>
+      <div class="tag">Ride the line, beat the crash</div>
+      <div class="play">PLAY</div>
+    </div>
+    <div class="tile tap" id="tile-aof" style="top:1280px">
+      <img src="assets/thumb_aof.png" alt="">
+      <div class="fade"></div>
+      <div class="name">APPLE OF FORTUNE</div>
+      <div class="tag">Find the apples, dodge the mushrooms</div>
+      <div class="play">PLAY</div>
+    </div>
+    <div style="position:absolute;left:0;bottom:90px;width:1080px;text-align:center;font-size:24px;color:#5d6778;letter-spacing:1px">DEMO MODE · NO REAL MONEY · ONE SHARED BALANCE</div>
+  </div>
+
+  <!-- ================= AVIATOR ================= -->
+  <div class="screen" id="g-avi">
+    <img class="bg" src="assets/avi_bg.png" alt="">
+    <canvas id="avi-cv" style="left:10px;top:350px;width:1060px;height:420px"></canvas>
+    <img class="abs" src="assets/avi_players.png" style="left:731px;top:694px;width:339px;height:71px;pointer-events:none">
+    <div class="abs txt balpill" id="avi-pill">0 ج.م</div>
+    <div class="abs txt" id="avi-green">0.00 EGP</div>
+    <div class="abs tap" id="avi-back" style="left:20px;top:20px;width:110px;height:100px"></div>
+
+    <div class="abs txt balpill avi-val" id="avi-v1" style="left:128px;top:928px">1.50</div>
+    <div class="abs txt balpill avi-val" id="avi-v2" style="left:128px;top:1316px">1.50</div>
+    <div class="abs tap btnlabel avi-bet" id="avi-b1" style="left:462px;top:910px">
+      <div class="l1">Bet</div><div class="l2">1.50 EGP</div></div>
+    <div class="abs tap btnlabel avi-bet" id="avi-b2" style="left:462px;top:1298px">
+      <div class="l1">Bet</div><div class="l2">1.50 EGP</div></div>
+    <div class="toast" id="avi-toast"></div>
+  </div>
+
+  <!-- ================= CRASH ================= -->
+  <div class="screen" id="g-crash">
+    <img class="bg" src="assets/crash_bg.png" alt="">
+    <canvas id="cr-cv" style="left:10px;top:240px;width:1060px;height:320px"></canvas>
+    <div class="abs txt balpill" id="cr-pill">0.00</div>
+    <div class="abs tap" id="cr-back" style="left:20px;top:40px;width:110px;height:80px"></div>
+
+    <div class="abs txt balpill cr-stake" id="cr-s1" style="top:596px">20</div>
+    <div class="abs txt balpill cr-stake" id="cr-s2" style="top:901px">20</div>
+    <div class="abs tap btnlabel cr-bet" id="cr-b1" style="left:623px;top:670px">
+      <div class="l1">PLACE A BET</div><div class="l2">(on the next round)</div></div>
+    <div class="abs tap btnlabel cr-bet" id="cr-b2" style="left:623px;top:975px">
+      <div class="l1">PLACE A BET</div><div class="l2">(on the next round)</div></div>
+    <div class="toast" id="cr-toast"></div>
+  </div>
+
+  <!-- ================= APPLE OF FORTUNE ================= -->
+  <div class="screen" id="g-aof">
+    <img class="bg" id="aof-bg" src="assets2/aof_bg.jpg" alt="">
+    <div id="aof-clip"><div id="aof-field"><div id="aof-grid"></div><div id="aof-pills"></div></div></div>
+    <img id="aof-bottom" src="assets2/aof_bottom.jpg" alt="">
+    <img id="aof-head" src="assets2/aof_head.jpg" alt="">
+    <div class="abs txt balpill" id="aof-pill"></div>
+    <div class="abs tap" id="aof-back" style="left:20px;top:6px;width:110px;height:90px"></div>
+    <div class="abs txt" id="aof-stake"><span id="aof-stake-n">100</span><img class="cur" src="assets2/cur.png" alt=""></div>
+    <input id="aof-stake-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" readonly
+      style="position:absolute;left:80px;top:1840px;width:460px;height:76px;opacity:0.01;
+      border:0;background:transparent;font-size:50px;color:transparent;caret-color:transparent">
+    <div class="abs txt" id="aof-msg"></div>
+    <div class="abs tap btnlabel" id="aof-btn">STAKE</div>
+    <div class="abs tap aof-ctl" data-act="min" style="left:40px;top:1705px;width:260px"></div>
+    <div class="abs tap aof-ctl" data-act="x2"  style="left:300px;top:1705px;width:245px"></div>
+    <div class="abs tap aof-ctl" data-act="h2"  style="left:545px;top:1705px;width:245px"></div>
+    <div class="abs tap aof-ctl" data-act="max" style="left:790px;top:1705px;width:245px"></div>
+    <div class="abs tap" id="aof-add" style="left:580px;top:0;width:110px;height:76px"></div>
+    <div class="toast" id="aof-toast"></div>
+    <div id="aof-win">
+      <div class="wbox">
+        <div class="wt1">YOU WON</div>
+        <div class="wamt" id="aof-win-amt"></div>
+        <div class="wsub" id="aof-win-sub"></div>
+        <div class="tap wok" id="aof-win-ok">OK</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>
